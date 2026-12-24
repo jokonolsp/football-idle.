@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Football Idle PRO</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { background: #0f172a; color: #f8fafc; padding: 10px; padding-bottom: 70px; }
+  .box { max-width: 560px; margin: 0 auto; }
+  .card { background: #1e293b; border-radius: 12px; padding: 12px; margin-bottom: 10px; border: 1px solid #334155; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .ovr { background: #f59e0b; color: #000; font-weight: bold; padding: 5px 10px; border-radius: 6px; font-size: 1.1rem; }
+  .res { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #0f172a; padding: 8px; border-radius: 8px; text-align: center; }
+  .res b { display: block; font-size: 1rem; margin-top: 2px; }
+  .res small { color: #94a3b8; font-size: 0.7rem; }
+  .train { width: 100%; background: #10b981; color: #fff; border: none; padding: 16px; border-radius: 10px; font-size: 1.1rem; font-weight: bold; margin-bottom: 10px; cursor: pointer; touch-action: manipulation; }
+  .train:active { transform: scale(0.97); }
+  .row { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 10px; border-radius: 8px; margin-bottom: 6px; gap: 8px; border: 1px solid #1e293b; }
+  .row.eq { border-color: #10b981; }
+  .btn { background: #334155; color: #fff; border: 1px solid #475569; padding: 8px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; min-width: 85px; }
+  .btn:disabled { opacity: 0.4; }
+  .btn.gold { background: #f59e0b; color: #000; border: none; }
+  .btn.blue { background: #3b82f6; color: #fff; border: none; }
+  .pitch { background: #065f46; border: 2px solid #10b981; border-radius: 10px; padding: 12px; text-align: center; margin-bottom: 10px; }
+  .score { font-size: 1.5rem; font-weight: bold; margin: 8px 0; }
+  .log { background: #0f172a; height: 150px; overflow-y: auto; padding: 8px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 10px; }
+  .log div { padding: 3px 0; border-bottom: 1px solid #1e293b; }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #1e293b; display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid #334155; padding: 6px 0; z-index: 10; }
+  .nav button { background: none; border: none; color: #94a3b8; font-weight: bold; padding: 6px 2px; cursor: pointer; font-size: 0.72rem; }
+  .nav button.act { color: #10b981; }
+  .tab { display: none; }
+  .tab.act { display: block; }
+  .sub { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .sub button { flex: 1; padding: 8px; background: #0f172a; color: #94a3b8; border: none; border-radius: 6px; font-weight: bold; font-size: 0.78rem; min-width: 70px; }
+  .sub button.act { background: #3b82f6; color: #fff; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+  .tbl th, .tbl td { padding: 5px 4px; text-align: center; border-bottom: 1px solid #334155; }
+  .tbl th { color: #94a3b8; font-weight: bold; font-size: 0.7rem; }
+  .tbl td:first-child { text-align: left; }
+  .tbl tr.hi { background: #064e3b; }
+  .tbl tr.me { background: #1e3a8a; font-weight: bold; }
+  .grp { font-size: 0.72rem; color: #94a3b8; margin: 8px 0 4px; font-weight: bold; }
+  .badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; }
+  .b-win { background: #10b981; color: #000; }
+  .b-loss { background: #ef4444; color: #fff; }
+  .b-draw { background: #64748b; color: #fff; }
+  .b-gold { background: #f59e0b; color: #000; }
+</style>
+</head>
+<body>
+
+<div class="box">
+  <div class="card">
+    <div class="top">
+      <div class="ovr" id="v-ovr">OVR 10</div>
+      <div style="text-align:right">
+        <div style="color:#10b981;font-weight:bold" id="v-club">Дворовая команда</div>
+        <div style="color:#f59e0b;font-size:0.85rem" id="v-stars">★☆☆☆☆</div>
+      </div>
+    </div>
+    <div class="res">
+      <div><small>ОПЫТ (XP)</small><b style="color:#10b981" id="v-xp">0</b><small id="v-xps">+0/с</small></div>
+      <div><small>БЮДЖЕТ</small><b style="color:#f59e0b" id="v-mon">$25</b><small id="v-mons">+$1/с</small></div>
+      <div><small>ЭНЕРГИЯ</small><b style="color:#3b82f6" id="v-en">100/100</b><small>+2/с</small></div>
+    </div>
+  </div>
+
+  <div id="t-train" class="tab act">
+    <button class="train" id="b-train">⚽ ТРЕНИРОВАТЬСЯ (+1 XP)</button>
+    <div class="card" id="l-stats"></div>
+    <div class="card">
+      <div class="row">
+        <div><b>Тренер (Ур. <span id="v-coach">0</span>)</b><br><small style="color:#94a3b8">Пассивный XP в сек</small></div>
+        <button class="btn" id="b-coach">$50</button>
+      </div>
+      <div class="row">
+        <div><b>Массаж (+50 энергии)</b><br><small style="color:#94a3b8">Восстановление сил</small></div>
+        <button class="btn" id="b-heal">$30</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="t-match" class="tab">
+    <div class="card">
+      <div class="pitch">
+        <div id="v-mtime" style="font-size:0.8rem">Готов к игре</div>
+        <div class="score" id="v-score">0 : 0</div>
+        <div id="v-teams" style="font-size:0.9rem">Дворовая команда vs Соперник</div>
+      </div>
+      <div class="log" id="v-log"><div>Нажми играть, чтобы начать матч!</div></div>
+      <button class="btn gold" style="width:100%;padding:12px" id="b-play">▶ ИГРАТЬ МАТЧ (-25 энергии)</button>
+    </div>
+  </div>
+
+  <div id="t-clubs" class="tab">
+    <div class="sub">
+      <button class="act" id="s-clubs">Клубы</button>
+      <button id="s-spons">Спонсоры</button>
+    </div>
+    <div class="card" id="l-career"></div>
+  </div>
+
+  <div id="t-tour" class="tab">
+    <div class="sub">
+      <button class="act" id="s-ucl">🏆 Лига Чемпионов</button>
+      <button id="s-uel">Лига Европы</button>
+      <button id="s-uecl">Лига Конференций</button>
+    </div>
+    <div class="card" id="l-tour"></div>
+  </div>
+
+  <div id="t-shop" class="tab">
+    <div class="sub">
+      <button class="act" id="s-boots">Бутсы</button>
+      <button id="s-kits">Форма</button>
+    </div>
+    <div class="card" id="l-shop"></div>
+    <button class="btn" style="width:100%;color:#ef4444;border-color:#ef4444" id="b-reset">Сбросить сохранение</button>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="act" data-t="t-train">⚽ Навыки</button>
+  <button data-t="t-match">🏟️ Матч</button>
+  <button data-t="t-clubs">🏆 Карьера</button>
+  <button data-t="t-tour">🏆 Турниры</button>
+  <button data-t="t-shop">👟 Магазин</button>
+</div>
+
+<script>
+/* ================= ДАННЫЕ ================= */
+
+const STATS = [
+  { id: 'pace', name: 'Скорость', base: 15, m: 1.33 },
+  { id: 'shot', name: 'Удар', base: 18, m: 1.33 },
+  { id: 'pass', name: 'Пас', base: 15, m: 1.33 },
+  { id: 'drib', name: 'Дриблинг', base: 20, m: 1.35 },
+  { id: 'phys', name: 'Физика', base: 16, m: 1.33 }
+];
+
+// 9 клубов карьеры (по OVR)
+const CLUBS = [
+  { id: 0, name: "Дворовая команда", st: 1, req: 10, sal: 1, rew: 25, opp: 10 },
+  { id: 1, name: "ФК Район", st: 1.5, req: 22, sal: 4, rew: 85, opp: 22 },
+  { id: 2, name: "Академия Юниор", st: 2, req: 38, sal: 12, rew: 240, opp: 38 },
+  { id: 3, name: "ФК Торпедо-2", st: 2.5, req: 58, sal: 35, rew: 650, opp: 58 },
+  { id: 4, name: "Середняк Лиги", st: 3, req: 82, sal: 95, rew: 1600, opp: 82 },
+  { id: 5, name: "Претендент Кубка", st: 3.5, req: 112, sal: 250, rew: 4000, opp: 112 },
+  { id: 6, name: "Еврокубковый Боец", st: 4, req: 148, sal: 620, rew: 10000, opp: 148 },
+  { id: 7, name: "Топ-Клуб Лиги", st: 4.5, req: 190, sal: 1600, rew: 26000, opp: 190 },
+  { id: 8, name: "Королевский Гранд", st: 5, req: 240, sal: 4200, rew: 70000, opp: 240 }
+];
+
+const SPONS = [
+  { id: 's1', name: "Шаурмичная", req: 15, cost: 100, inc: 3 },
+  { id: 's2', name: "Фитнес-клуб", req: 35, cost: 600, inc: 15 },
+  { id: 's3', name: "Энергетик Turbo", req: 65, cost: 3000, inc: 60 },
+  { id: 's4', name: "Спорт-бренд", req: 105, cost: 15000, inc: 250 },
+  { id: 's5', name: "Автоконцерн", req: 160, cost: 80000, inc: 1100 },
+  { id: 's6', name: "Мировой спонсор", req: 220, cost: 350000, inc: 4500 }
+];
+
+const BOOTS = [
+  { id: 'b0', name: "Рваные кеды", cost: 0, desc: "Нет бонусов", b: {} },
+  { id: 'b1', name: "Бутсы с рынка", cost: 120, desc: "+2 Скор, +1 Удар", b: { pace: 2, shot: 1 } },
+  { id: 'b2', name: "Тренировочные", cost: 650, desc: "+5 Скор, +4 Дриб", b: { pace: 5, drib: 4 } },
+  { id: 'b3', name: "Профи Air", cost: 3200, desc: "+10 Скор, +8 Удар, +5 Пас", b: { pace: 10, shot: 8, pass: 5 } },
+  { id: 'b4', name: "Карбоновые", cost: 16000, desc: "+18 Скор, +15 Удар, +12 Дриб", b: { pace: 18, shot: 15, drib: 12 } },
+  { id: 'b5', name: "Золотые бутсы", cost: 85000, desc: "+32 ко всем навыкам", b: { pace: 32, shot: 32, pass: 32, drib: 32, phys: 32 } }
+];
+
+const KITS = [
+  { id: 'k0', name: "Обычная майка", cost: 0, desc: "Нет бонусов", b: {} },
+  { id: 'k1', name: "Синтетика", cost: 150, desc: "+2 Физ, +1 Пас", b: { phys: 2, pass: 1 } },
+  { id: 'k2', name: "Дышащая форма", cost: 800, desc: "+5 Физ, +5 Пас", b: { phys: 5, pass: 5 } },
+  { id: 'k3', name: "Клубная Pro", cost: 4000, desc: "+12 Физ, +10 Пас, +6 Удар", b: { phys: 12, pass: 10, shot: 6 } },
+  { id: 'k4', name: "Термо-Элита", cost: 20000, desc: "+22 Физ, +18 Пас, +15 Дриб", b: { phys: 22, pass: 18, drib: 15 } },
+  { id: 'k5', name: "Форма Чемпиона", cost: 100000, desc: "+38 Физ, +38 Пас, +25 Удар", b: { phys: 38, pass: 38, shot: 25 } }
+];
+
+// 30 клубов-пародий на топ-команды мира
+const WORLD_CLUBS = [
+  { id: 0, name: "Мадрид Роял", ovr: 96, country: "ESP" },
+  { id: 1, name: "Барса Каталония", ovr: 95, country: "ESP" },
+  { id: 2, name: "Манчестер Сити Скай", ovr: 96, country: "ENG" },
+  { id: 3, name: "Ливерпуль Мерси", ovr: 94, country: "ENG" },
+  { id: 4, name: "Арсенал Лондон", ovr: 93, country: "ENG" },
+  { id: 5, name: "Мюнхен Бавария", ovr: 93, country: "GER" },
+  { id: 6, name: "Париж ПСЖ", ovr: 92, country: "FRA" },
+  { id: 7, name: "Интер Милан", ovr: 91, country: "ITA" },
+  { id: 8, name: "Милан Россо", ovr: 90, country: "ITA" },
+  { id: 9, name: "Челси Блюз", ovr: 90, country: "ENG" },
+  { id: 10, name: "Ювентус Турин", ovr: 90, country: "ITA" },
+  { id: 11, name: "Боруссия Дортмунд", ovr: 89, country: "GER" },
+  { id: 12, name: "Атлетико Мадрид", ovr: 89, country: "ESP" },
+  { id: 13, name: "Наполи", ovr: 88, country: "ITA" },
+  { id: 14, name: "Тоттенхэм", ovr: 88, country: "ENG" },
+  { id: 15, name: "Манчестер Юнайтед", ovr: 88, country: "ENG" },
+  { id: 16, name: "Бенфика", ovr: 87, country: "POR" },
+  { id: 17, name: "Порту", ovr: 87, country: "POR" },
+  { id: 18, name: "Спортинг", ovr: 87, country: "POR" },
+  { id: 19, name: "Аякс", ovr: 86, country: "NED" },
+  { id: 20, name: "Байер Леверкузен", ovr: 88, country: "GER" },
+  { id: 21, name: "Рома", ovr: 86, country: "ITA" },
+  { id: 22, name: "Лацио", ovr: 86, country: "ITA" },
+  { id: 23, name: "Ньюкасл", ovr: 86, country: "ENG" },
+  { id: 24, name: "Астон Вилла", ovr: 85, country: "ENG" },
+  { id: 25, name: "Лион", ovr: 84, country: "FRA" },
+  { id: 26, name: "Марсель", ovr: 84, country: "FRA" },
+  { id: 27, name: "Рейнджерс", ovr: 83, country: "SCO" },
+  { id: 28, name: "Галатасарай", ovr: 83, country: "TUR" },
+  { id: 29, name: "Шахтёр", ovr: 82, country: "UKR" }
+];
+
+// 15 сборных-пародий
+const NATIONS = [
+  { id: 0, name: "Бразилия", ovr: 95 },
+  { id: 1, name: "Аргентина", ovr: 95 },
+  { id: 2, name: "Франция", ovr: 94 },
+  { id: 3, name: "Англия", ovr: 93 },
+  { id: 4, name: "Испания", ovr: 93 },
+  { id: 5, name: "Германия", ovr: 92 },
+  { id: 6, name: "Португалия", ovr: 92 },
+  { id: 7, name: "Нидерланды", ovr: 91 },
+  { id: 8, name: "Италия", ovr: 90 },
+  { id: 9, name: "Бельгия", ovr: 90 },
+  { id: 10, name: "Хорватия", ovr: 89 },
+  { id: 11, name: "Уругвай", ovr: 88 },
+  { id: 12, name: "Марокко", ovr: 87 },
+  { id: 13, name: "Дания", ovr: 86 },
+  { id: 14, name: "США", ovr: 85 }
+];
+
+/* ================= СОСТОЯНИЕ ================= */
+
+let g = {
+  xp: 0, mon: 25, en: 100,
+  st: { pace: 10, shot: 10, pass: 10, drib: 10, phys: 10 },
+  coach: 0, club: 0, spons: [],
+  bOwn: ['b0'], bEq: 'b0',
+  kOwn: ['k0'], kEq: 'k0',
+  // турниры
+  tour: {
+    ucl: null, uel: null, uecl: null
+  },
+  season: 0
+};
+
+let subC = 'clubs', subS = 'boots', subT = 'ucl', busy = false;
+
+function save() { try { localStorage.setItem('fb_save_pro', JSON.stringify(g)); } catch(e) {} }
+function load() { try { const d = localStorage.getItem('fb_save_pro'); if (d) g = Object.assign(g, JSON.parse(d)); } catch(e) {} }
+
+/* ================= ХЕЛПЕРЫ ================= */
+
+function getBon(id) {
+  let v = 0;
+  const b = BOOTS.find(x => x.id === g.bEq);
+  const k = KITS.find(x => x.id === g.kEq);
+  if (b && b.b[id]) v += b.b[id];
+  if (k && k.b[id]) v += k.b[id];
+  return v;
+}
+
+function getOVR() {
+  let t = 0;
+  STATS.forEach(s => t += g.st[s.id] + getBon(s.id));
+  return Math.floor(t / 5);
+}
+
+function stars(n) {
+  let s = "★".repeat(Math.floor(n)) + (n % 1 ? "½" : "");
+  while (s.length < 5) s += "☆";
+  return s;
+}
+
+function fmt(n) {
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+  return Math.floor(n).toString();
+}
+
+function income() {
+  let inc = CLUBS[g.club].sal;
+  g.spons.forEach(id => {
+    const s = SPONS.find(x => x.id === id);
+    if (s) inc += s.inc;
+  });
+  return inc;
+}
+
+function mkRow(title, desc, btnTxt, isDis, isGold, isEq, onClick) {
+  const row = document.createElement('div');
+  row.className = 'row' + (isEq ? ' eq' : '');
+  const left = document.createElement('div');
+  const b = document.createElement('b');
+  b.textContent = title;
+  const br = document.createElement('br');
+  const sm = document.createElement('small');
+  sm.style.color = '#94a3b8';
+  sm.textContent = desc;
+  left.append(b, br, sm);
+
+  const btn = document.createElement('button');
+  btn.className = 'btn' + (isGold ? ' gold' : '');
+  btn.textContent = btnTxt;
+  btn.disabled = isDis;
+  if (!isDis && onClick) btn.onclick = onClick;
+
+  row.append(left, btn);
+  return row;
+}
+
+/* ================= РЕНДЕР ВЕРХА ================= */
+
+function renderTop() {
+  const club = CLUBS[g.club];
+  document.getElementById('v-ovr').textContent = 'OVR ' + getOVR();
+  document.getElementById('v-club').textContent = club.name;
+  document.getElementById('v-stars').textContent = stars(club.st);
+  document.getElementById('v-xp').textContent = fmt(g.xp);
+  document.getElementById('v-xps').textContent = '+' + (g.coach) + '/с';
+  document.getElementById('v-mon').textContent = '$' + fmt(g.mon);
+  document.getElementById('v-mons').textContent = '+$' + fmt(income()) + '/с';
+  document.getElementById('v-en').textContent = Math.floor(g.en) + '/100';
+}
+
+/* ================= ТРЕНИРОВКА ================= */
+
+function statCost(s) {
+  return Math.floor(s.base * Math.pow(s.m, g.st[s.id] - 10));
+}
+function coachCost() {
+  return Math.floor(50 * Math.pow(1.6, g.coach));
+}
+
+function renderStats() {
+  const el = document.getElementById('l-stats');
+  el.innerHTML = '';
+  STATS.forEach(s => {
+    const val = g.st[s.id] + getBon(s.id);
+    const c = statCost(s);
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.textContent = '+' + fmt(c);
+    btn.disabled = g.xp < c;
+    btn.onclick = () => {
+      if (g.xp >= c) {
+        g.xp -= c;
+        g.st[s.id]++;
+        save();
+        renderAll();
+      }
+    };
+    const row = document.createElement('div');
+    row.className = 'row';
+    const left = document.createElement('div');
+    left.innerHTML = '<b>' + s.name + ': ' + val + '</b><br><small style="color:#94a3b8">Базовый ' + g.st[s.id] + (getBon(s.id) ? ' (+' + getBon(s.id) + ')' : '') + '</small>';
+    row.append(left, btn);
+    el.append(row);
+  });
+
+  document.getElementById('v-coach').textContent = g.coach;
+  const bCoach = document.getElementById('b-coach');
+  bCoach.textContent = '$' + fmt(coachCost());
+  bCoach.disabled = g.mon < coachCost();
+  bCoach.onclick = () => {
+    if (g.mon >= coachCost()) {
+      g.mon -= coachCost();
+      g.coach++;
+      save();
+      renderAll();
+    }
+  };
+
+  const bHeal = document.getElementById('b-heal');
+  bHeal.disabled = g.mon < 30 || g.en >= 100;
+  bHeal.onclick = () => {
+    if (g.mon >= 30 && g.en < 100) {
+      g.mon -= 30;
+      g.en = Math.min(100, g.en + 50);
+      save();
+      renderAll();
+    }
+  };
+}
+
+/* ================= МАТЧ ================= */
+
+function log(text) {
+  const el = document.getElementById('v-log');
+  const d = document.createElement('div');
+  d.textContent = text;
+  el.append(d);
+  el.scrollTop = el.scrollHeight;
+}
+function clearLog() { document.getElementById('v-log').innerHTML = ''; }
+
+function playMatch() {
+  if (busy) return;
+  if (g.en < 25) { log('❌ Недостаточно энергии!'); return; }
+  busy = true;
+  g.en -= 25;
+  const club = CLUBS[g.club];
+  const my = getOVR();
+  const opp = club.opp;
+  let myScore = 0, oppScore = 0, minute = 0;
+
+  clearLog();
+  document.getElementById('v-score').textContent = '0 : 0';
+  document.getElementById('v-teams').textContent = club.name + ' vs Соперник';
+  log('⚽ Матч начался!');
+
+  const timer = setInterval(() => {
+    minute += 5;
+    document.getElementById('v-mtime').textContent = 'Минута ' + minute;
+
+    if (Math.random() < 0.35) {
+      if (Math.random() * (my + opp) < my) {
+        myScore++;
+        log('⚡ Гол! ' + club.name + ' забивает (' + myScore + ':' + oppScore + ')');
+      } else {
+        oppScore++;
+        log('😢 Соперник забивает (' + myScore + ':' + oppScore + ')');
+      }
+      document.getElementById('v-score').textContent = myScore + ' : ' + oppScore;
+    }
+
+    if (minute >= 90) {
+      clearInterval(timer);
+      finishMatch(myScore, oppScore, club);
+    }
+  }, 350);
+}
+
+function finishMatch(myScore, oppScore, club) {
+  document.getElementById('v-mtime').textContent = 'Матч завершён';
+  let rew = club.rew;
+  let xpGain = Math.floor(club.req * 0.5);
+
+  if (myScore > oppScore) {
+    rew = Math.floor(rew * 1.5);
+    xpGain = Math.floor(xpGain * 1.5);
+    log('🏆 ПОБЕДА! +$' + fmt(rew) + ' +' + fmt(xpGain) + ' XP');
+  } else if (myScore === oppScore) {
+    rew = Math.floor(rew * 0.7);
+    log('🤝 Ничья. +$' + fmt(rew) + ' +' + fmt(xpGain) + ' XP');
+  } else {
+    rew = Math.floor(rew * 0.4);
+    xpGain = Math.floor(xpGain * 0.5);
+    log('💀 Поражение. +$' + fmt(rew) + ' +' + fmt(xpGain) + ' XP');
+  }
+
+  g.mon += rew;
+  g.xp += xpGain;
+  busy = false;
+  save();
+  renderAll();
+}
+
+/* ================= КАРЬЕРА ================= */
+
+function renderCareer() {
+  const el = document.getElementById('l-career');
+  el.innerHTML = '';
+
+  if (subC === 'clubs') {
+    CLUBS.forEach(c => {
+      const owned = g.club >= c.id;
+      const current = g.club === c.id;
+      const canBuy = !owned && getOVR() >= c.req;
+      const desc = 'OVR ' + c.req + ' · ЗП $' + fmt(c.sal) + '/с · Награда $' + fmt(c.rew);
+      let txt = owned ? (current ? 'ТЕКУЩИЙ' : 'ПРОЙДЕНО') : (canBuy ? 'ПЕРЕЙТИ' : 'OVR ' + c.req);
+      const row = mkRow(c.name, desc, txt, owned || !canBuy, current, current, () => {
+        if (!owned && getOVR() >= c.req) {
+          g.club = c.id;
+          save();
+          renderAll();
+        }
+      });
+      el.append(row);
+    });
+  } else {
+    SPONS.forEach(s => {
+      const owned = g.spons.includes(s.id);
+      const canBuy = !owned && getOVR() >= s.req && g.mon >= s.cost;
+      const desc = 'OVR ' + s.req + ' · +$' + fmt(s.inc) + '/с';
+      const row = mkRow(s.name, desc, owned ? 'АКТИВЕН' : '$' + fmt(s.cost), owned || !canBuy, false, owned, () => {
+        if (!owned && getOVR() >= s.req && g.mon >= s.cost) {
+          g.mon -= s.cost;
+          g.spons.push(s.id);
+          save();
+          renderAll();
+        }
+      });
+      el.append(row);
+    });
+  }
+}
+
+/* ================= МАГАЗИН ================= */
+
+function renderShop() {
+  const el = document.getElementById('l-shop');
+  el.innerHTML = '';
+  const list = subS === 'boots' ? BOOTS : KITS;
+  const ownArr = subS === 'boots' ? g.bOwn : g.kOwn;
+  const eqId = subS === 'boots' ? g.bEq : g.kEq;
+
+  list.forEach(item => {
+    const owned = ownArr.includes(item.id);
+    const eq = eqId === item.id;
+    const canBuy = !owned && g.mon >= item.cost;
+    const row = mkRow(item.name, item.desc, eq ? 'НАДЕТО' : owned ? 'НАДЕТЬ' : '$' + fmt(item.cost), eq || (!owned && !canBuy), eq, eq, () => {
+      if (owned) {
+        if (subS === 'boots') g.bEq = item.id; else g.kEq = item.id;
+        save();
+        renderAll();
+      } else if (g.mon >= item.cost) {
+        g.mon -= item.cost;
+        ownArr.push(item.id);
+        if (subS === 'boots') g.bEq = item.id; else g.kEq = item.id;
+        save();
+        renderAll();
+      }
+    });
+    el.append(row);
+  });
+}
+
+/* ================= ТУРНИРЫ ================= */
+
+const TOURS = {
+  ucl: { name: 'Лига Чемпионов', size: 16, reqOVR: 80, pool: () => WORLD_CLUBS.slice(0, 16), rew: 500000, xp: 2000, color: '#f59e0b' },
+  uel: { name: 'Лига Европы', size: 16, reqOVR: 60, pool: () => WORLD_CLUBS.slice(8, 24), rew: 120000, xp: 800, color: '#3b82f6' },
+  uecl: { name: 'Лига Конференций', size: 16, reqOVR: 45, pool: () => WORLD_CLUBS.slice(14, 30), rew: 40000, xp: 400, color: '#10b981' }
+};
+
+// Создать турнир
+function createTour(key) {
+  const t = TOURS[key];
+  const pool = t.pool().slice();
+  // игрок (его клуб) + 15 клубов
+  const myClub = { id: 999, name: CLUBS[g.club].name, ovr: getOVR(), country: 'YOU', isMe: true };
+  const teams = [myClub, ...pool.slice(0, 15)];
+  // перемешать
+  teams.sort(() => Math.random() - 0.5);
+
+  // 4 группы по 4
+  const groups = [];
+  for (let i = 0; i < 4; i++) {
+    groups.push({
+      teams: teams.slice(i * 4, i * 4 + 4).map(x => ({ ...x, pts: 0, gf: 0, ga: 0, pl: 0, w: 0, d: 0, l: 0 })),
+      matches: []
+    });
+  }
+
+  // генерируем 3 тура группового этапа
+  for (let gidx = 0; gidx < 4; gidx++) {
+    const gr = groups[gidx];
+    const m = [];
+    // простой круговой: 1-2, 3-4 ; 1-3, 2-4 ; 1-4, 2-3
+    const pairings = [
+      [[0, 1], [2, 3]],
+      [[0, 2], [1, 3]],
+      [[0, 3], [1, 2]]
+    ];
+    pairings.forEach(round => {
+      round.forEach(([a, b]) => {
+        m.push({ a: gr.teams[a], b: gr.teams[b], played: false, sa: 0, sb: 0 });
+      });
+    });
+    gr.matches = m;
+  }
+
+  const tour = {
+    key, name: t.name, groups, stage: 'group', round: 0,
+    winner: null, myEliminated: false, rew: t.rew, xp: t.xp, color: t.color
+  };
+  g.tour[key] = tour;
+  save();
+  return tour;
+}
+
+// Симуляция матча между двумя командами
+function simScore(ovrA, ovrB) {
+  const diff = (ovrA - ovrB) / 20;
+  const baseA = Math.max(0, 1.2 + diff);
+  const baseB = Math.max(0, 1.2 - diff);
+  const sa = poisson(baseA);
+  const sb = poisson(baseB);
+  return [sa, sb];
+}
+
+function poisson(lambda) {
+  let L = Math.exp(-lambda), k = 0, p = 1;
+  do { k++; p *= Math.random(); } while (p > L);
+  return k - 1;
+}
+
+function updateTable(group, team, gf, ga) {
+  team.pl++;
+  team.gf += gf;
+  team.ga += ga;
+  if (gf > ga) { team.w++; team.pts += 3; }
+  else if (gf === ga) { team.d++; team.pts += 1; }
+  else { team.l++; }
+}
+
+function sortGroup(teams) {
+  return teams.slice().sort((a, b) => {
+    if (b.pts !== a.pts) return b.pts - a.pts;
+    const gdA = a.gf - a.ga, gdB = b.gf - b.ga;
+    if (gdB !== gdA) return gdB - gdA;
+    return b.gf - a.gf;
+  });
+}
+
+// Играть тур (все матчи группы, кроме матча игрока, который он играет вручную)
+function playTourRound(key) {
+  const tour = g.tour[key];
+  if (!tour || tour.stage !== 'group') return;
+  if (busy) return;
+  if (g.en < 20) { alert('Мало энергии (нужно 20)'); return; }
+
+  busy = true;
+  g.en -= 20;
+  const round = tour.round;
+  let myMatch = null;
+
+  tour.groups.forEach(gr => {
+    gr.matches.forEach(m => {
+      if (m.played) return;
+      if (m.a.isMe || m.b.isMe) { myMatch = m; return; }
+      // симулируем
+      const [sa, sb] = simScore(m.a.ovr, m.b.ovr);
+      m.sa = sa; m.sb = sb; m.played = true;
+      updateTable(gr, m.a, sa, sb);
+      updateTable(gr, m.b, sb, sa);
+    });
+  });
+
+  // матч игрока
+  if (myMatch) {
+    const opp = myMatch.a.isMe ? myMatch.b : myMatch.a;
+    const my = getOVR();
+    let myGoals = 0, oppGoals = 0;
+    // симулируем по "минутам" — но быстро
+    const myStrength = my + 2; // бонус за игрока
+    const [sa, sb] = simScore(myMatch.a.isMe ? myStrength : opp.ovr, myMatch.a.isMe ? opp.ovr : myStrength);
+    if (myMatch.a.isMe) { myGoals = sa; oppGoals = sb; }
+    else { myGoals = sb; oppGoals = sa; }
+    myMatch.sa = myMatch.a.isMe ? myGoals : oppGoals;
+    myMatch.sb = myMatch.a.isMe ? oppGoals : myGoals;
+    myMatch.played = true;
+
+    // обновляем таблицу
+    const gr = tour.groups.find(gr => gr.matches.includes(myMatch));
+    updateTable(gr, myMatch.a, myMatch.sa, myMatch.sb);
+    updateTable(gr, myMatch.b, myMatch.sb, myMatch.sa);
+
+    // лог
+    tour.lastMy = `${myMatch.a.name} ${myMatch.sa} : ${myMatch.sb} ${myMatch.b.name}`;
+  }
+
+  tour.round++;
+  if (tour.round >= 3) {
+    // групповой этап завершён -> плей-офф
+    tour.stage = 'playoff';
+    tour.round = 0;
+    buildPlayoff(tour);
+  }
+  busy = false;
+  save();
+  renderTour();
+}
+
+// Построить плей-офф из 8 лучших (2 из каждой группы)
+function buildPlayoff(tour) {
+  const qualified = [];
+  tour.groups.forEach(gr => {
+    const sorted = sortGroup(gr.teams);
+    qualified.push(sorted[0], sorted[1]);
+  });
+  // 1/4 финала: A1-B2, B1-A2, C1-D2, D1-C2
+  const [A1, A2, B1, B2, C1, C2, D1, D2] = qualified;
+  const pairs = [
+    [A1, B2], [B1, A2], [C1, D2], [D1, C2]
+  ];
+  tour.playoff = pairs.map(([a, b]) => ({ a, b, played: false, sa: 0, sb: 0, stage: 'QF' }));
+  tour.playoffStage = 'QF';
+  tour.myEliminated = !tour.playoff.some(m => m.a.isMe || m.b.isMe);
+}
+
+function playPlayoff(key) {
+  const tour = g.tour[key];
+  if (!tour || tour.stage !== 'playoff') return;
+  if (busy) return;
+  if (g.en < 25) { alert('Мало энергии (нужно 25)'); return; }
+  busy = true;
+  g.en -= 25;
+
+  const stage = tour.playoffStage;
+  const matches = tour.playoff.filter(m => !m.played);
+
+  matches.forEach(m => {
+    if (m.a.isMe || m.b.isMe) {
+      const my = getOVR() + 3;
+      const opp = m.a.isMe ? m.b.ovr : m.a.ovr;
+      const [sa, sb] = simScore(m.a.isMe ? my : opp, m.a.isMe ? opp : my);
+      if (m.a.isMe) { m.sa = sa; m.sb = sb; }
+      else { m.sa = sb; m.sb = sa; }
+      // если ничья в плей-офф — пенальти
+      if (m.sa === m.sb) {
+        if (Math.random() < 0.5) m.sa++; else m.sb++;
+      }
+    } else {
+      const [sa, sb] = simScore(m.a.ovr, m.b.ovr);
+      m.sa = sa; m.sb = sb;
+      if (m.sa === m.sb) {
+        if (Math.random() < 0.5) m.sa++; else m.sb++;
+      }
+    }
+    m.played = true;
+  });
+
+  // формируем следующий этап
+  const winners = tour.playoff.map(m => m.sa > m.sb ? m.a : m.b);
+  const myAlive = winners.some(w => w.isMe);
+  if (!myAlive) tour.myEliminated = true;
+
+  if (stage === 'QF') {
+    tour.playoff = [
+      { a: winners[0], b: winners[1], played: false, sa: 0, sb: 0, stage: 'SF' },
+      { a: winners[2], b: winners[3], played: false, sa: 0, sb: 0, stage: 'SF' }
+    ];
+    tour.playoffStage = 'SF';
+  } else if (stage === 'SF') {
+    tour.playoff = [
+      { a: winners[0], b: winners[1], played: false, sa: 0, sb: 0, stage: 'F' }
+    ];
+    tour.playoffStage = 'F';
+  } else if (stage === 'F') {
+    const champion = winners[0];
+    tour.winner = champion;
+    tour.stage = 'done';
+    if (champion.isMe) {
+      g.mon += tour.rew;
+      g.xp += tour.xp;
+      alert('🏆 ПОЗДРАВЛЯЕМ! Вы выиграли ' + tour.name + '!\n+' + fmt(tour.rew) + '$, +' + fmt(tour.xp) + ' XP');
+    } else {
+      alert('Турнир завершён. Победитель: ' + champion.name);
+    }
+  }
+
+  busy = false;
+  save();
+  renderTour();
+}
+
+function renderTour() {
+  const el = document.getElementById('l-tour');
+  el.innerHTML = '';
+  const key = subT;
+  const tdef = TOURS[key];
+  const tour = g.tour[key];
+
+  if (!tour) {
+    const canPlay = getOVR() >= tdef.reqOVR;
+    const desc = 'Требуется OVR ' + tdef.reqOVR + ' · Награда $' + fmt(tdef.rew) + ' + ' + fmt(tdef.xp) + ' XP';
+    const row = mkRow(tdef.name, desc, canPlay ? 'НАЧАТЬ' : 'OVR ' + tdef.reqOVR, !canPlay, true, false, () => {
+      if (getOVR() >= tdef.reqOVR) {
+        createTour(key);
+        renderTour();
+      }
+    });
+    el.append(row);
+    return;
+  }
+
+  // Заголовок
+  const h = document.createElement('div');
+  h.style.marginBottom = '8px';
+  h.innerHTML = `<b style="color:${tour.color}">${tour.name}</b> <small style="color:#94a3b8">(Сезон ${g.season})</small>`;
+  el.append(h);
+
+  if (tour.stage === 'group') {
+    const info = document.createElement('div');
+    info.style.cssText = 'background:#0f172a;padding:8px;border-radius:8px;margin-bottom:8px;font-size:0.85rem';
+    info.textContent = 'Групповой этап · Тур ' + (tour.round + 1) + ' из 3';
+    el.append(info);
+
+    // таблицы групп
+    tour.groups.forEach((gr, idx) => {
+      const title = document.createElement('div');
+      title.className = 'grp';
+      title.textContent = 'Группа ' + String.fromCharCode(65 + idx);
+      el.append(title);
+
+      const tbl = document.createElement('table');
+      tbl.className = 'tbl';
+      tbl.innerHTML = '<tr><th>Команда</th><th>И</th><th>О</th><th>Р</th></tr>';
+      const sorted = sortGroup(gr.teams);
+      sorted.forEach((team, i) => {
+        const tr = document.createElement('tr');
+        if (team.isMe) tr.className = 'me';
+        else if (i < 2) tr.className = 'hi';
+        tr.innerHTML = `<td>${i + 1}. ${team.name}</td><td>${team.pl}</td><td><b>${team.pts}</b></td><td>${team.gf - team.ga >= 0 ? '+' : ''}${team.gf - team.ga}</td>`;
+        tbl.append(tr);
+      });
+      el.append(tbl);
+
+      // результаты матчей тура (только сыгранные)
+      const played = gr.matches.filter(m => m.played);
+      if (played.length) {
+        const res = document.createElement('div');
+        res.style.cssText = 'font-size:0.75rem;color:#94a3b8;margin:4px 0 8px;padding-left:4px';
+        res.innerHTML = played.map(m => `${m.a.name} <b style="color:#f8fafc">${m.sa}:${m.sb}</b> ${m.b.name}`).join('<br>');
+        el.append(res);
+      }
+    });
+
+    const btn = document.createElement('button');
+    btn.className = 'btn blue';
+    btn.style.cssText = 'width:100%;padding:12px;margin-top:6px';
+    btn.textContent = '▶ ИГРАТЬ ТУР (-20 энергии)';
+    btn.disabled = busy || g.en < 20;
+    btn.onclick = () => playTourRound(key);
+    el.append(btn);
+  } else if (tour.stage === 'playoff') {
+    const info = document.createElement('div');
+    info.style.cssText = 'background:#0f172a;padding:8px;border-radius:8px;margin-bottom:8px;font-size:0.85rem';
+    info.textContent = 'Плей-офф · ' + tour.playoffStage;
+    el.append(info);
+
+    tour.playoff.forEach(m => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const left = document.createElement('div');
+      left.innerHTML = `<b>${m.a.name}</b> vs <b>${m.b.name}</b><br><small style="color:#94a3b8">${m.played ? m.sa + ' : ' + m.sb : 'не сыгран'}</small>`;
+      row.append(left);
+      if (m.a.isMe || m.b.isMe) row.style.borderColor = '#3b82f6';
+      el.append(row);
+    });
+
+    const btn = document.createElement('button');
+    btn.className = 'btn blue';
+    btn.style.cssText = 'width:100%;padding:12px;margin-top:6px';
+    btn.textContent = '▶ ИГРАТЬ РАУНД ПЛЕЙ-ОФФ (-25 энергии)';
+    btn.disabled = busy || g.en < 25;
+    btn.onclick = () => playPlayoff(key);
+    el.append(btn);
+  } else if (tour.stage === 'done') {
+    const info = document.createElement('div');
+    info.style.cssText = 'background:#0f172a;padding:12px;border-radius:8px;margin-bottom:8px;text-align:center;font-size:0.95rem';
+    if (tour.winner) {
+      info.innerHTML = `🏆 Победитель: <b style="color:#f59e0b">${tour.winner.name}</b>`;
+    }
+    el.append(info);
+
+    const btn = document.createElement('button');
+    btn.className = 'btn gold';
+    btn.style.cssText = 'width:100%;padding:12px';
+    btn.textContent = '🔄 НОВЫЙ СЕЗОН';
+    btn.onclick = () => {
+      g.season++;
+      g.tour[key] = null;
+      save();
+      renderTour();
+    };
+    el.append(btn);
+  }
+}
+
+/* ================= ОБЩЕЕ ================= */
+
+function renderAll() {
+  renderTop();
+  renderStats();
+  renderCareer();
+  renderShop();
+  renderTour();
+}
+
+function switchTab(id) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('act'));
+  document.getElementById(id).classList.add('act');
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('act'));
+  document.querySelector('.nav button[data-t="' + id + '"]').classList.add('act');
+}
+
+/* ================= ИНИЦИАЛИЗАЦИЯ ================= */
+
+document.querySelectorAll('.nav button').forEach(b => {
+  b.onclick = () => switchTab(b.dataset.t);
+});
+
+document.getElementById('b-train').onclick = () => {
+  if (g.en < 1) return;
+  g.en -= 1;
+  g.xp += 1;
+  save();
+  renderAll();
+};
+
+document.getElementById('b-play').onclick = playMatch;
+
+document.getElementById('s-clubs').onclick = () => {
+  subC = 'clubs';
+  document.getElementById('s-clubs').classList.add('act');
+  document.getElementById('s-spons').classList.remove('act');
+  renderCareer();
+};
+
+document.getElementById('s-spons').onclick = () => {
+  subC = 'spons';
+  document.getElementById('s-spons').classList.add('act');
+  document.getElementById('s-clubs').classList.remove('act');
+  renderCareer();
+};
+
+document.getElementById('s-boots').onclick = () => {
+  subS = 'boots';
+  document.getElementById('s-boots').classList.add('act');
+  document.getElementById('s-kits').classList.remove('act');
+  renderShop();
+};
+
+document.getElementById('s-kits').onclick = () => {
+  subS = 'kits';
+  document.getElementById('s-kits').classList.add('act');
+  document.getElementById('s-boots').classList.remove('act');
+  renderShop();
+};
+
+document.getElementById('s-ucl').onclick = () => {
+  subT = 'ucl';
+  document.getElementById('s-ucl').classList.add('act');
+  document.getElementById('s-uel').classList.remove('act');
+  document.getElementById('s-uecl').classList.remove('act');
+  renderTour();
+};
+
+document.getElementById('s-uel').onclick = () => {
+  subT = 'uel';
+  document.getElementById('s-uel').classList.add('act');
+  document.getElementById('s-ucl').classList.remove('act');
+  document.getElementById('s-uecl').classList.remove('act');
+  renderTour();
+};
+
+document.getElementById('s-uecl').onclick = () => {
+  subT = 'uecl';
+  document.getElementById('s-uecl').classList.add('act');
+  document.getElementById('s-ucl').classList.remove('act');
+  document.getElementById('s-uel').classList.remove('act');
+  renderTour();
+};
+
+document.getElementById('b-reset').onclick = () => {
+  if (confirm('Сбросить всё сохранение?')) {
+    localStorage.removeItem('fb_save_pro');
+    location.reload();
+  }
+};
+
+/* ================= ИГРОВОЙ ЦИКЛ ================= */
+
+load();
+renderAll();
+
+setInterval(() => {
+  if (g.en < 100) g.en = Math.min(100, g.en + 2);
+  save();
+  renderTop();
+}, 1000);
+
+setInterval(() => {
+  g.mon += income();
+  save();
+  renderTop();
+}, 1000);
+
+setInterval(() => {
+  if (g.coach > 0) {
+    g.xp += g.coach;
+    save();
+    renderTop();
+  }
+}, 1000);
+</script>
+</body>
+</html>
